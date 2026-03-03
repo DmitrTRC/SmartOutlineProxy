@@ -1,0 +1,9 @@
+# Smart Outline Proxy Client
+
+.venv/
+__pycache__/
+*.pyc
+config.json
+.pytest_cache/
+tests/__pycache__/
+.DS_Store
