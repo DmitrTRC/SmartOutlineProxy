@@ -105,24 +105,36 @@ class AppWindow(ctk.CTk):
         asyncio.set_event_loop(self.loop)
         
         # Run startup tasks
+        # If startup fails, it will return early and we should reset UI
         self.loop.run_until_complete(self.start_services())
         
-        # Keep loop running forever to handle connections
-        self.loop.run_forever()
-        
-        # Cleanup
-        self.loop.run_until_complete(self.stop_services())
+        if self.is_running:
+            # Keep loop running forever to handle connections
+            self.loop.run_forever()
+            
+            # Cleanup only if we actually started
+            self.loop.run_until_complete(self.stop_services())
+            
         self.loop.close()
+        self.loop = None
+        self.after(0, self._update_ui_on_stop)
 
     async def start_services(self):
         # 1. Start sslocal
         success = await self.ss_manager.start()
         if not success:
-            self.after(0, lambda: messagebox.showerror("Error", "Failed to start sslocal. Is shadowsocks-rust installed?"))
-            return # Cannot actually stop the UI toggle here easily in asyncio, so we'll just fail gracefully
+            self.after(0, lambda: messagebox.showerror("Error", "Failed to start sslocal. Check configuration and ensure shadowsocks-rust is installed."))
+            self.is_running = False
+            return
             
         # 2. Start Python SOCKS5 server
-        await self.proxy_server.start()
+        try:
+            await self.proxy_server.start()
+        except Exception as e:
+            self.after(0, lambda: messagebox.showerror("Error", f"Failed to start proxy server: {e}"))
+            await self.ss_manager.stop()
+            self.is_running = False
+            return
         
         # 3. Request macOS sys proxy
         if self.var_system_proxy.get():
@@ -135,17 +147,19 @@ class AppWindow(ctk.CTk):
         await self.ss_manager.stop()
 
     def _update_ui_on_start(self):
-         self.is_running = True
-         self.btn_toggle.configure(text="STOP", fg_color="red", hover_color="darkred")
+         self.btn_toggle.configure(text="STOP", fg_color="red", hover_color="darkred", state="normal")
          self.label_status.configure(text="Status: ON", text_color="green")
          self.entry_url.configure(state="disabled")
          self.entry_local_port.configure(state="disabled")
+         self.btn_save.configure(state="disabled")
 
     def _update_ui_on_stop(self):
          self.is_running = False
-         self.btn_toggle.configure(text="START", fg_color="green", hover_color="darkgreen")
+         self.btn_toggle.configure(text="START", fg_color="green", hover_color="darkgreen", state="normal")
          self.label_status.configure(text="Status: OFF", text_color="red")
+         self.entry_url.configure(state="normal")
          self.entry_local_port.configure(state="normal")
+         self.btn_save.configure(state="normal")
          log.info("[yellow]Proxy services stopped.[/yellow]")
 
     def toggle_proxy(self):
@@ -155,6 +169,9 @@ class AppWindow(ctk.CTk):
                 messagebox.showerror("Error", "Please configure the ss:// URL first.")
                 return
 
+            self.is_running = True
+            self.btn_toggle.configure(state="disabled", text="STARTING...")
+            
             # Start in new thread
             log.info("[green]Starting proxy services...[/green]")
             self.loop_thread = threading.Thread(target=self.start_asyncio_loop, daemon=True)
@@ -162,13 +179,13 @@ class AppWindow(ctk.CTk):
             
         else:
             # Stop
-            if self.loop:
+            self.btn_toggle.configure(state="disabled", text="STOPPING...")
+            
+            if self.loop and self.loop.is_running():
                 self.loop.call_soon_threadsafe(self.loop.stop)
             
             if self.var_system_proxy.get():
                  set_mac_proxy(self.config_manager.config.local_port, False)
-                 
-            self._update_ui_on_stop()
 
     def on_closing(self):
         if self.is_running:
