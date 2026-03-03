@@ -1,5 +1,8 @@
 import ipaddress
 from config import ConfigManager
+from logger import get_logger
+
+log = get_logger("router")
 
 class Router:
     def __init__(self, config_manager: ConfigManager):

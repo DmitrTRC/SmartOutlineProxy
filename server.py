@@ -4,6 +4,9 @@ import struct
 from config import AppConfig
 from router import Router
 from shadowsocks import ShadowsocksManager
+from logger import get_logger
+
+log = get_logger("server")
 
 class Socks5Server:
     def __init__(self, config: AppConfig, router: Router, ss_manager: ShadowsocksManager):
@@ -18,13 +21,13 @@ class Socks5Server:
             '127.0.0.1',
             self.config.local_port
         )
-        print(f"Smart SOCKS5 Proxy started on 127.0.0.1:{self.config.local_port}")
+        log.info(f"[bold green]Smart SOCKS5 Proxy started on 127.0.0.1:{self.config.local_port}[/bold green]")
 
     async def stop(self):
         if self.server:
             self.server.close()
             await self.server.wait_closed()
-            print("Smart SOCKS5 Proxy stopped.")
+            log.info("[yellow]Smart SOCKS5 Proxy stopped.[/yellow]")
 
     async def handle_client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
         try:
@@ -62,8 +65,10 @@ class Socks5Server:
             is_direct = self.router.should_bypass(address)
             
             # Debug log
-            mode = "DIRECT" if is_direct else "PROXY"
-            # print(f"[{mode}] Connection to {address}:{port}")
+            if is_direct:
+                log.info(f"[cyan]DIRECT[/cyan]  {address}:{port}")
+            else:
+                log.info(f"[magenta]PROXY[/magenta]   {address}:{port}")
 
             try:
                 if is_direct:
@@ -72,7 +77,7 @@ class Socks5Server:
                 else:
                     # Connect to ss-local SOCKS5 port
                     if not self.ss_manager.is_running():
-                        print("WARNING: ss-local is not running, dropping connection.")
+                        log.warning("[red]WARNING: ss-local is not running, dropping connection.[/red]")
                         writer.close()
                         return
                         
@@ -111,7 +116,7 @@ class Socks5Server:
                         await remote_reader.readexactly(18)
                         
             except Exception as e:
-                # print(f"Connection error to {address}:{port} - {e}")
+                log.debug(f"[dim]Connection error to {address}:{port} - {e}[/dim]")
                 writer.close()
                 return
 
@@ -127,8 +132,7 @@ class Socks5Server:
             )
 
         except Exception as e:
-            # print(f"Client handler error: {e}")
-            pass
+            log.debug(f"[dim]Client handler error: {e}[/dim]")
         finally:
             writer.close()
 

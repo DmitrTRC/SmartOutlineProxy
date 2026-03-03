@@ -23,20 +23,31 @@
 
 ```mermaid
 graph TD
-    A[OS / Browser Traffic] -->|SOCKS5 Request| B(App: Async SOCKS5 Server)
-    B -->|Parse Request| C{Router Logic}
-    C -->|Domain in bypass.txt or Local IP| D[DIRECT CONNECTION]
-    C -->|Unknown Traffic| E[PROXY PATH]
-    E --> F[ss-local subprocess]
-    F -->|Encrypted via chacha20, etc.| G((Outline Server - Remote))
-    D --> H((Internet Service))
+    classDef direct fill:#e1f5fe,stroke:#03a9f4,stroke-width:2px;
+    classDef proxy fill:#f3e5f5,stroke:#9c27b0,stroke-width:2px;
+    classDef core fill:#e8f5e9,stroke:#4caf50,stroke-width:2px;
+    classDef default fill:#fff,stroke:#333,stroke-width:1px;
+
+    A[🌐 OS / Browser Traffic] -->|SOCKS5 Request| B(🔌 Async SOCKS5 Server):::core
+    B -->|Parse Request| C{🧠 Router Logic}:::core
+    
+    C -->|bypass.txt & Local IPs| D((🎯 DIRECT CONNECTION)):::direct
+    C -->|Unknown Traffic| E((🛡️ PROXY PATH)):::proxy
+    
+    E --> F[📦 ss-local Subprocess]:::proxy
+    F -->|Encrypted chacha20-ietf-poly1305| G((☁️ Outline Server Remote)):::proxy
+    
+    D --> H((🌍 Internet Service))
     G --> H
     
-    subgraph "Smart Outline Proxy (Local)"
+    subgraph "Smart Outline Proxy App (Local)"
         B
         C
         F
     end
+    
+    style A fill:#fff3e0,stroke:#ff9800,stroke-width:2px
+    style H fill:#e8eaf6,stroke:#3f51b5,stroke-width:2px
 ```
 
 ## 🚀 Quick Start

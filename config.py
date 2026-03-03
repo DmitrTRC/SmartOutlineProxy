@@ -3,6 +3,9 @@ import base64
 from urllib.parse import urlparse
 from pathlib import Path
 from pydantic import BaseModel, Field
+from logger import get_logger
+
+log = get_logger("config")
 
 class OutlineConfig(BaseModel):
     server: str
@@ -49,7 +52,7 @@ class AppConfig(BaseModel):
                 method=method
             )
         except Exception as e:
-            print(f"Error parsing ss:// URL: {e}")
+            log.error(f"[red]Error parsing ss:// URL:[/red] {e}")
             return None
 
 class ConfigManager:
@@ -66,7 +69,7 @@ class ConfigManager:
                     data = json.load(f)
                     return AppConfig(**data)
             except Exception as e:
-                print(f"Error loading config.json: {e}")
+                log.error(f"[red]Error loading config.json:[/red] {e}")
         return AppConfig()
 
     def save_config(self):
@@ -83,7 +86,7 @@ class ConfigManager:
                         if domain and not domain.startswith("#"):
                             domains.add(domain)
             except Exception as e:
-                print(f"Error loading bypass.txt: {e}")
+                log.error(f"[red]Error loading bypass.txt:[/red] {e}")
         return domains
         
     def save_bypass_domains(self, domains: list[str]):

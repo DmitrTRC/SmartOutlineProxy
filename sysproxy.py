@@ -1,4 +1,7 @@
 import subprocess
+from logger import get_logger
+
+log = get_logger("sysproxy")
 
 def set_mac_proxy(port: int, enabled: bool):
     """
@@ -16,9 +19,9 @@ def set_mac_proxy(port: int, enabled: bool):
         if enabled:
             subprocess.run(["networksetup", "-setsocksfirewallproxy", service, "127.0.0.1", str(port)], check=True)
             subprocess.run(["networksetup", "-setsocksfirewallproxystate", service, "on"], check=True)
-            print(f"macOS System Proxy enabled on 127.0.0.1:{port} for {service}")
+            log.info(f"[green]macOS System Proxy enabled on 127.0.0.1:{port} for {service}[/green]")
         else:
             subprocess.run(["networksetup", "-setsocksfirewallproxystate", service, "off"], check=True)
-            print(f"macOS System Proxy disabled for {service}")
+            log.info(f"[yellow]macOS System Proxy disabled for {service}[/yellow]")
     except Exception as e:
-        print(f"Failed to toggle macOS system proxy: {e}")
+        log.error(f"[red]Failed to toggle macOS system proxy:[/red] {e}")

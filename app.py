@@ -8,6 +8,9 @@ from router import Router
 from shadowsocks import ShadowsocksManager
 from server import Socks5Server
 from sysproxy import set_mac_proxy
+from logger import get_logger
+
+log = get_logger("app")
 
 class AppWindow(ctk.CTk):
     def __init__(self):
@@ -94,6 +97,7 @@ class AppWindow(ctk.CTk):
              self.ss_manager = ShadowsocksManager(self.config_manager.config)
              self.proxy_server = Socks5Server(self.config_manager.config, self.router, self.ss_manager)
              
+        log.info("[green]Settings saved successfully.[/green]")
         messagebox.showinfo("Success", "Settings saved!")
 
     def start_asyncio_loop(self):
@@ -141,8 +145,8 @@ class AppWindow(ctk.CTk):
          self.is_running = False
          self.btn_toggle.configure(text="START", fg_color="green", hover_color="darkgreen")
          self.label_status.configure(text="Status: OFF", text_color="red")
-         self.entry_url.configure(state="normal")
          self.entry_local_port.configure(state="normal")
+         log.info("[yellow]Proxy services stopped.[/yellow]")
 
     def toggle_proxy(self):
         if not self.is_running:
@@ -152,6 +156,7 @@ class AppWindow(ctk.CTk):
                 return
 
             # Start in new thread
+            log.info("[green]Starting proxy services...[/green]")
             self.loop_thread = threading.Thread(target=self.start_asyncio_loop, daemon=True)
             self.loop_thread.start()
             

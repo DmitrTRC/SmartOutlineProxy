@@ -1,9 +1,11 @@
 import pytest
-from app.config import ConfigManager, AppConfig
-from app.router import Router
-from pathlib import Path
 import os
 import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from config import ConfigManager, AppConfig
+from router import Router
 
 # Insert project path for correct imports when running from root
 sys.path.insert(0, str(Path(__file__).parent.parent))
