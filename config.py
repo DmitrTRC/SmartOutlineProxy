@@ -1,8 +1,14 @@
+import os
 import json
 import base64
 from urllib.parse import urlparse
 from pathlib import Path
 from pydantic import BaseModel, Field
+
+# Ensure app data directory exists
+APP_DATA_DIR = Path.home() / "Library" / "Application Support" / "SmartOutlineProxy"
+APP_DATA_DIR.mkdir(parents=True, exist_ok=True)
+
 from logger import get_logger
 
 log = get_logger("config")
@@ -56,9 +62,15 @@ class AppConfig(BaseModel):
             return None
 
 class ConfigManager:
-    def __init__(self, config_path: str = "config.json", bypass_path: str = "bypass.txt"):
-        self.config_path = Path(config_path)
-        self.bypass_path = Path(bypass_path)
+    def __init__(self, config_filename: str = "config.json", bypass_filename: str = "bypass.txt"):
+        self.config_path = APP_DATA_DIR / config_filename
+        self.bypass_path = APP_DATA_DIR / bypass_filename
+        
+        # Create default bypass.txt if it doesn't exist
+        if not self.bypass_path.exists():
+            with open(self.bypass_path, "w", encoding="utf-8") as f:
+                f.write("# Default Bypass list\n.ru\n.su\n.рф\n")
+                
         self.config = self.load_config()
         self.bypass_domains = self.load_bypass_domains()
 
