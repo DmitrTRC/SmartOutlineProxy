@@ -1,5 +1,6 @@
 import asyncio
 import subprocess
+import shutil
 from config import AppConfig
 from logger import get_logger
 
@@ -11,9 +12,9 @@ class ShadowsocksManager:
         self.process: asyncio.subprocess.Process | None = None
 
     async def start(self) -> bool:
-        """Starts the ss-local process."""
+        """Starts the sslocal process."""
         if self.process and self.process.returncode is None:
-            log.warning("[yellow]ss-local is already running.[/yellow]")
+            log.warning("[yellow]sslocal is already running.[/yellow]")
             return True
 
         outline_config = self.config.outline_config
@@ -21,16 +22,16 @@ class ShadowsocksManager:
             log.error("[red]Invalid or missing Shadowsocks configuration.[/red]")
             return False
 
-        # Build the command for ss-local
+        # Build the command for sslocal (Homebrew uses 'sslocal')
+        executable = shutil.which("sslocal") or "sslocal"
+        
         cmd = [
-            "ss-local",
-            "-s", outline_config.server,
-            "-p", str(outline_config.server_port),
+            executable,
+            "-s", f"{outline_config.server}:{outline_config.server_port}",
             "-m", outline_config.method,
             "-k", outline_config.password,
-            "-l", str(self.config.ss_local_port),
-            "-b", "127.0.0.1",
-            "--fast-open",
+            "-b", f"127.0.0.1:{self.config.ss_local_port}",
+            "--tcp-fast-open",
             "-U" # Enable UDP relay
         ]
         
@@ -41,17 +42,17 @@ class ShadowsocksManager:
                 stdout=subprocess.DEVNULL, # Can be redirect to a log file later
                 stderr=subprocess.PIPE
             )
-            log.info(f"[green]Started ss-local on port {self.config.ss_local_port}[/green]")
+            log.info(f"[green]Started sslocal on port {self.config.ss_local_port}[/green]")
             
             # Start a background task to monitor stderr for errors
             asyncio.create_task(self._monitor_process())
             return True
             
         except FileNotFoundError:
-            log.error("[red]ss-local executable not found. Please install shadowsocks-rust (e.g. brew install shadowsocks-rust)[/red]")
+            log.error("[red]sslocal executable not found. Please install shadowsocks-rust (e.g. brew install shadowsocks-rust)[/red]")
             return False
         except Exception as e:
-            log.error(f"[red]Failed to start ss-local:[/red] {e}")
+            log.error(f"[red]Failed to start sslocal:[/red] {e}")
             return False
 
     async def _monitor_process(self):
@@ -62,13 +63,13 @@ class ShadowsocksManager:
             line = await self.process.stderr.readline()
             if not line:
                 break
-            log.debug(f"[dim]ss-local output:[/dim] {line.decode().strip()}")
+            log.debug(f"[dim]sslocal output:[/dim] {line.decode().strip()}")
             
         await self.process.wait()
-        log.info(f"[yellow]ss-local process exited with code[/yellow] {self.process.returncode}")
+        log.info(f"[yellow]sslocal process exited with code[/yellow] {self.process.returncode}")
 
     async def stop(self):
-        """Stops the ss-local process."""
+        """Stops the sslocal process."""
         if self.process and self.process.returncode is None:
             self.process.terminate()
             try:
@@ -77,7 +78,7 @@ class ShadowsocksManager:
             except asyncio.TimeoutError:
                 self.process.kill()
                 await self.process.wait()
-            log.info("[yellow]Stopped ss-local.[/yellow]")
+            log.info("[yellow]Stopped sslocal.[/yellow]")
         self.process = None
 
     def is_running(self) -> bool:

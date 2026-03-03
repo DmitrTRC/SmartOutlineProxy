@@ -115,11 +115,11 @@ class AppWindow(ctk.CTk):
         self.loop.close()
 
     async def start_services(self):
-        # 1. Start ss-local
-        ss_started = await self.ss_manager.start()
-        if not ss_started:
-            self.after(0, lambda: messagebox.showerror("Error", "Failed to start ss-local. Is shadowsocks-rust installed?"))
-            # Cannot actually stop the UI toggle here easily in asyncio, so we'll just fail gracefully
+        # 1. Start sslocal
+        success = await self.ss_manager.start()
+        if not success:
+            self.after(0, lambda: messagebox.showerror("Error", "Failed to start sslocal. Is shadowsocks-rust installed?"))
+            return # Cannot actually stop the UI toggle here easily in asyncio, so we'll just fail gracefully
             
         # 2. Start Python SOCKS5 server
         await self.proxy_server.start()

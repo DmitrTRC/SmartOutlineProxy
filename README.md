@@ -14,7 +14,7 @@
 
 - **Domain Split-Tunneling:** Bypasses traffic automatically for specific domains configured in `bypass.txt` (e.g., `.ru`, `.su`).
 - **IP Split-Tunneling:** Automatically routes local network traffic (e.g., `10.0.0.0/8`, `192.168.0.0/16`) securely directly, without going through the Outline proxy.
-- **Shadowsocks Rust Engine:** Bundles or relies on `ss-local` (via `shadowsocks-rust`), providing top-tier uncrackable AEAD cipher performance.
+- **Shadowsocks Rust Engine:** Bundles or relies on `sslocal` (via `shadowsocks-rust`), providing top-tier uncrackable AEAD cipher performance.
 - **Modern GUI:** A clean, minimal GUI built with `CustomTkinter`.
 - **macOS System Proxy Automation:** Optionally configures the macOS network proxy (`networksetup`) auto-magically when you click START or STOP.
 - **Async SOCKS5 Server:** Highly concurrent inner SOCKS5 server running alongside your GUI to process traffic seamlessly.
@@ -34,7 +34,7 @@ graph TD
     C -->|bypass.txt & Local IPs| D((🎯 DIRECT CONNECTION)):::direct
     C -->|Unknown Traffic| E((🛡️ PROXY PATH)):::proxy
     
-    E --> F[📦 ss-local Subprocess]:::proxy
+    E --> F[📦 sslocal Subprocess]:::proxy
     F -->|Encrypted chacha20-ietf-poly1305| G((☁️ Outline Server Remote)):::proxy
     
     D --> H((🌍 Internet Service))
@@ -98,7 +98,7 @@ The GUI will pop up. Paste your `ss://` link into the input field, check "Set ma
 - **customtkinter**: Cross-platform UI toolkit.
 - **asyncio**: Powers the high-throughput generic SOCKS5 server.
 - **pydantic**: URL and configuration validation.
-- **shadowsocks-rust (`ss-local`)**: Powerful Rust-based execution engine for AEAD ciphers bridging local traffic to the outline cloud.
+- **shadowsocks-rust (`sslocal`)**: Powerful Rust-based execution engine for AEAD ciphers bridging local traffic to the outline cloud.
 
 ## 🤝 Contributing
 

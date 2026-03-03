@@ -75,9 +75,9 @@ class Socks5Server:
                     # Connect directly to target
                     remote_reader, remote_writer = await asyncio.open_connection(address, port)
                 else:
-                    # Connect to ss-local SOCKS5 port
+                    # Connect to sslocal SOCKS5 port
                     if not self.ss_manager.is_running():
-                        log.warning("[red]WARNING: ss-local is not running, dropping connection.[/red]")
+                        log.warning("[red]WARNING: sslocal is not running, dropping connection.[/red]")
                         writer.close()
                         return
                         
@@ -85,12 +85,12 @@ class Socks5Server:
                         '127.0.0.1', self.config.ss_local_port
                     )
                     
-                    # We need to perform SOCKS5 handshake with ss-local
+                    # We need to perform SOCKS5 handshake with sslocal
                     remote_writer.write(struct.pack("!BB", 5, 0))
                     await remote_writer.drain()
                     await remote_reader.readexactly(2) # Expect 0x05 0x00
                     
-                    # Forward the original request to ss-local
+                    # Forward the original request to sslocal
                     if address_type == 1:
                         addr_bytes = socket.inet_aton(address)
                         req = struct.pack("!BBBB", 5, 1, 0, 1) + addr_bytes + struct.pack("!H", port)
@@ -104,7 +104,7 @@ class Socks5Server:
                     remote_writer.write(req)
                     await remote_writer.drain()
                     
-                    # Read ss-local response
+                    # Read sslocal response
                     resp = await remote_reader.readexactly(4)
                     resp_atype = resp[3]
                     if resp_atype == 1:
